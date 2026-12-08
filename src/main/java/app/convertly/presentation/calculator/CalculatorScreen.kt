@@ -36,6 +36,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.text.input.KeyboardOptions
+import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -418,6 +420,7 @@ fun CalculatorScreen() {
                         onFieldFocused = {
                             activeField = "FROM"
                         },
+                        onValueChange = { input -> updateConversion(input, true) },
                         onUnitSelected = { unit ->
                             selectedFromUnit = unit
                             updateConversion(fromValue, true)
@@ -511,6 +514,7 @@ fun CalculatorScreen() {
                         onFieldFocused = {
                             activeField = "TO"
                         },
+                        onValueChange = { input -> updateConversion(input, false) },
                         onUnitSelected = { unit ->
                             selectedToUnit = unit
                             updateConversion(toValue, false)
@@ -609,6 +613,7 @@ private fun ConversionFieldPlaceholder(
     availableUnits: List<ConversionUnit>,
     isActive: Boolean,
     onFieldFocused: () -> Unit,
+    onValueChange: (String) -> Unit,
     onUnitSelected: (ConversionUnit) -> Unit
 ) {
     var unitMenuExpanded by remember {
@@ -649,9 +654,16 @@ private fun ConversionFieldPlaceholder(
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     OutlinedTextField(
-                        value = formatNumberForDisplay(value),
-                        onValueChange = {},
-                        readOnly = true,
+                        value = value,
+                        onValueChange = { input ->
+                            val numericInput = input.filterIndexed { index, character ->
+                                character.isDigit() ||
+                                    (character == '.' && input.take(index).none { it == '.' }) ||
+                                    (character == '-' && index == 0)
+                            }
+                            onValueChange(numericInput)
+                        },
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                         modifier = Modifier
                             .weight(1f)
                             .onFocusChanged { state ->
